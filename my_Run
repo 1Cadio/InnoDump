@@ -1,0 +1,89 @@
+#!/bin/sh
+echo "what are you doing here with uart? or ssh for me"
+
+killall -9 appswitch
+killall -9 desktopManager
+killall -9 flashplayer
+
+mkfifo /testfifo
+lcdterm -daemon /testfifo
+
+echo "Welcome to InnoDump" >/testfifo
+echo "Script adapted from Is0-Mick on Spiffyhacks" >/testfifo
+
+mkdir /vp_mnt/sd/InnoDumps
+mkdir /vp_mnt/sd/InnoDumps/bin
+mkdir /vp_mnt/sd/InnoDumps/extract
+mkdir /tmp/cart
+
+sleep 2
+
+dir="/vp_mnt/cart/Books"
+
+set -- "$dir"/*
+
+# No matches
+if [ "$1" = "$dir/*" ]; then
+    echo "Error: no cart found!" >/testfifo
+    echo "Please insert a cart before running" >/testfifo
+    sleep 2
+    reboot
+    exit 1
+fi
+
+# More than one file
+if [ "$#" -gt 1 ]; then
+    echo "Error: this shouldnt happen, there more than one bin file!" >/testfifo
+    echo "Please try again" >/testfifo
+    sleep 2
+    reboot
+    exit 1
+fi
+
+# Exactly one file
+file="$1"
+echo "Found cart!" >/testfifo
+echo $file >/testfifo
+
+sleep 1
+# Start dumping ecrypted bin
+echo "Starting .bin dump..." >/testfifo
+cp "$file" /vp_mnt/sd/InnoDumps/bin/
+if [ $? -ne 0 ]; then
+    echo "Error: copy failed" >/testfifo
+    echo "Please try again" >/testfifo
+    sleep 2
+    reboot
+    exit 1
+fi
+echo "Success!" >/testfifo
+
+sleep 1
+
+echo "Starting decrypted dump..." >/testfifo
+
+lmaid "$file" /dev/loop1 /tmp/cart
+if [ $? -ne 0 ]; then
+    echo "Error: mounting failed" >/testfifo
+    echo "Please try again" >/testfifo
+    sleep 2
+    reboot
+    exit 1
+fi
+
+echo "Copying..." >/testfifo
+
+cp -r /tmp/cart/* /vp_mnt/sd/InnoDumps/extract/
+if [ $? -ne 0 ]; then
+    echo "Error: copy failed" >/testfifo
+    echo "Please try again" >/testfifo
+    sleep 2
+    reboot
+    exit 1
+fi
+
+echo "Success!" >/testfifo
+echo "The files should exist on the SD Card" >/testfifo
+echo "rebooting in 5 seconds..." >/testfifo
+sleep 5
+reboot
