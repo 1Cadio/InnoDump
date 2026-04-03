@@ -1,5 +1,5 @@
 # <p align="center"><img src="/innodump.png" width="500"></p>
-This is InnoDump, a program for InnoTab/Storio devices.
+This is InnoDump, a cardridge dumping program for InnoTab/Storio devices.
 This guide will refer to the InnoTab/Storio as just InnoTab.
 
 > [!IMPORTANT]
