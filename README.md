@@ -5,7 +5,7 @@ This guide will refer to the InnoTab/Storio as just InnoTab.
 > [!IMPORTANT]
 > This program is made for InnoTab and is not meant to be used with the V.Reader/Original Storio
 
-First a shoutout to the people at [SpiffyHacks](spiffyhacks.harmonypogo.com) for making the executable.ita file and everything cool for on InnoTab.
+First a shoutout to the people at [SpiffyHacks](https://spiffyhacks.harmonypogo.com) for making the executable.ita file and everything cool for on InnoTab.
 
 ## Automatic Setup
 _Coming Soon_
