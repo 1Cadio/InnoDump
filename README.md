@@ -39,7 +39,7 @@ _Coming Soon_
       - Copy the value in UnitEID
    - Go to the Table Games_info
    - Create a new record using the highlighted button
-   <img src="/create_record.png" width="500"></br>
+   </br><img src="/create_record.png" width="500"></br>
    - In the column `filename` put `/vp_mnt/sd/execute.ita`.
    - In `type` put `0`.
    - In `title` put some text like `InnoDump`
