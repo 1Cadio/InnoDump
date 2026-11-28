@@ -3,7 +3,8 @@ This is InnoDump, a cardridge dumping program for InnoTab/Storio devices.
 This guide will refer to the InnoTab/Storio as just InnoTab.
 
 > [!IMPORTANT]
-> This program is made for InnoTab and is not meant to be used with the V.Reader/Original Storio
+> The `execute.ita` method below is made for InnoTab and does not work on the V.Reader/Original Storio.
+> For homebrew V.Reader cartridges see [V.Reader (homebrew cartridges)](#vreader-homebrew-cartridges).
 
 First a shoutout to the people at [SpiffyHacks](https://spiffyhacks.harmonypogo.com) for making the executable.ita file and everything cool for on InnoTab.
 
@@ -51,3 +52,49 @@ _Coming Soon_
    - Head over to the Games menu.
    - If you did it correctly it show InnoDump so launch it.
    - Hopefully you will see some text displaying info and it would succeed in getting the files of the game.
+
+<a id="vreader-homebrew-cartridges"></a>
+## V.Reader (homebrew cartridges)
+The V.Reader runs a different, older system (Linux 2.6.17, BusyBox 1.15) than the InnoTab, so `execute.ita` can't be used there.
+The files in [`vreader/`](vreader) are based on VTech's GPL source release for the V.Reader.
+They are meant for **cartridges you made yourself**, where you already know the 512-byte XOR key.
+They don't recover keys and can't unpack VTech's retail cartridges.
+
+> [!WARNING]
+> Untested on real hardware. Paths come from the GPL release (`/etc/init.d/rcS`, `exec_script`, the system menu's mount helpers).
+
+### Files
+- `vreader/dump.sh` copies the cartridge packages (`/mnt/nand2-1/Books/*.bin`) byte-for-byte to `SD:/InnoDumps/vreader/`, along with a file listing.
+- `vreader/vflip.py` is a PC tool (Python 3, no dependencies) that works with the `VTFlip` package format:
+  ```
+  python3 vflip.py info   Title_1.bin
+  python3 vflip.py unpack Title_1.bin mykey.bin Title_1.img    # -> plain FAT16 image
+  python3 vflip.py pack   Title_1.img mykey.bin Title_1.bin    # build a package from a FAT16 image
+  ```
+  The key can be a 512-byte binary file or 1024 hex characters.
+
+### Package format
+Taken from `applications/lmaid/header.h` and `transfer_xor()` in `linux-2.6.17.14/drivers/block/loop.c`:
+
+| Offset | Size | Field |
+|---|---|---|
+| 0x00 | 6 | Signature `VTFlip` |
+| 0x06 | 1 | Type: 0 = ROM cartridge, 1 = free download, 2 = purchased download |
+| 0x07 | 6 | Model number |
+| 0x0D | 4 | Header length (LE), which is also the offset of the FAT16 filesystem |
+
+After the header, each 512-byte sector is XORed: `plain[i] = data[i] ^ key[i] ^ seed[i & 3]`.
+Here `seed` is the little-endian 32-bit number of that sector counted from the start of the file (`file_offset / 512`).
+
+Packages built by `vflip.py pack` leave the signature and key fields empty.
+Stock firmware (`lmaid`) only mounts packages signed with VTech's keys, so the menu won't load them.
+
+### Running dump.sh
+On the V.Reader, `/etc/inittab` starts a root shell on the serial console (`::once:-/bin/sh`).
+1. Copy `vreader/dump.sh` to `SD:/InnoDump/dump.sh`.
+2. Insert the SD card and your cartridge, then boot to the menu.
+3. From the serial console, run `sh /mnt/sd/InnoDump/dump.sh`.
+4. Unpack the copied `.bin` on your PC with `vflip.py unpack` and your key.
+
+The only way to change what runs at boot is the firmware-update SD card, which rewrites the device's internal memory (`nand1-1/exec_script`).
+This repo doesn't do that because it can brick the device.
